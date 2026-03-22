@@ -1,0 +1,379 @@
+# Addon Definitions Guide
+
+With addon files, you can create new marker definitions so that Auto Map Markers detects and marks additional blocks and entities.
+
+## Overview
+
+Auto Map Markers uses JSON definition files to know which blocks and entities should get map markers. The mod ships with a built-in `_core.json` that covers vanilla Vintage Story content. Additional definition files can add markers for custom or vanilla content that the core file doesn't cover.
+
+Definition files can be loaded from two places:
+
+1. **Mod assets** — for mod authors distributing definitions with their mod
+2. **ModConfig folder** — for players who want to add personal markers without creating a mod
+
+Both approaches use the same JSON format. Definitions from both sources are automatically discovered and merged into the marker system, and markers can be toggled on/off and customized through the Auto Map Markers GUI.
+
+## Getting Started
+
+### For Players (ModConfig Folder)
+
+You can add your own marker definitions without creating a mod. Place `.json` definition files in the `MarkerDefinitions` folder inside your [Vintage Story data directory](https://wiki.vintagestory.at/VintagestoryData_folder). For example:
+
+```
+VintagestoryData/ModConfig/AutoMapMarkers/MarkerDefinitions/<filename>.json
+```
+
+> **Tip:** The `MarkerDefinitions` folder is created automatically when Auto Map Markers runs for the first time. You'll see a `_core.json` file there — that's the built-in definitions file. Don't edit it, since it gets overwritten every time the game loads the mod. Instead, create your own file with any name (e.g. `my-markers.json`).
+
+Files in this folder are loaded alphabetically after any packaged mod addon definitions for Auto Map Markers. The JSON format is exactly the same — see [Minimal Example](#minimal-example) below to get started.
+
+### For Mod Authors (Asset Folder)
+
+Place your definition JSON file(s) in your mod's assets folder at:
+
+```
+assets/<your-mod-id>/config/automapmarkers/<filename>.json
+```
+
+For example, if your mod ID is `mymod`:
+
+```
+assets/mymod/config/automapmarkers/markers.json
+```
+
+You can use any filename and can split definitions across multiple files. All `.json` files in the `config/automapmarkers/` folder will be loaded.
+
+### Minimal Example
+
+Here is a minimal definition file that adds a single marker:
+
+```json
+[
+  {
+    "Category": "Misc",
+    "Entries": [
+      {
+        "Label": "mymod:crystal-lamp",
+        "AssetPaths": ["crystallamp-*"],
+        "Defaults": {
+          "Enabled": true,
+          "Title": "mymod:crystal-lamp",
+          "Icon": "star1",
+          "Color": "cyan",
+          "Pinned": false,
+          "CoverageRadius": 5
+        }
+      }
+    ]
+  }
+]
+```
+
+This adds a marker for any block whose code starts with `crystallamp-`. It appears under the Misc tab in the GUI. The label `mymod:crystal-lamp` doubles as a lang key, so you can provide a localized name in your mod's lang file. While you can also use plain language strings for Label, if you're distibuting your settings as a mod, you should prefer using lang keys with your mod domain prefix to avoid conflicts with other mods.
+
+## JSON Format Reference
+
+### Root Structure
+
+The definition file is a JSON array of category objects:
+
+```
+[
+  {
+    "Category": "...",
+    "Entries": [...],
+    "Patches": [...]
+  }
+]
+```
+
+A single file can contain multiple categories.
+
+### MarkerCategoryDef
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `Category` | string | yes | One of: `"Flora"`, `"Surface Ore"`, `"Deep Ore"`, `"Misc"` (case-insensitive). Determines which GUI tab entries appear under. |
+| `Entries` | array of [MarkerEntryDef](#markerentrydef) | no | New marker entries to add to this category. |
+| `Patches` | array of [MarkerPatchDef](Auto-Map-Markers-‐-Patching-Definitions) | no | Patches to apply to existing entries in this category. |
+
+### MarkerEntryDef
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `Label` | string | *(required)* | Unique identifier for this entry. Also used as a lang key for display name resolution. |
+| `AssetPaths` | array of string | `[]` | Block/entity code patterns to match. Supports `*` as a wildcard. |
+| `ExcludePaths` | array of string | `[]` | Patterns to exclude from matching. Any block matching both `AssetPaths` and `ExcludePaths` is excluded. |
+| `DynamicTitle` | bool | `false` | When `true`, created map markers will also include the matched block/entity's localized name in parentheses after the marker Title. Useful when a marker can match a variety of objects with different names. |
+| `Defaults` | [MarkerDefaultsDef](#markerdefaultsdef) | *(see below)* | Default settings for this marker. |
+| `ExpandableEntries` | array of MarkerEntryDef | `null` | Sub-entries that appear when the parent is expanded in the GUI. |
+| `DefaultExpanded` | bool | `false` | Whether expandable entries are shown expanded by default (before the user changes it). |
+
+### MarkerDefaultsDef
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `Enabled` | bool | `false` | Whether the marker is enabled by default. |
+| `Title` | string | `null` | Default waypoint title. Resolved as a lang key if it contains a `:` prefix. |
+| `Icon` | string | `"circle"` | Waypoint icon name. Uses icons from `textures/icons/worldmap/` in the game assets. |
+| `Color` | string | `"black"` | Waypoint color. Any CSS/X11 named color or `#RRGGBB` hex code. |
+| `Pinned` | bool | `false` | Whether the waypoint is pinned (always visible on map) by default. |
+| `CoverageRadius` | int | `1` | Radius in blocks. A new marker won't be created if an existing one with the same title is within this radius. Prevents duplicate markers for clusters of the same block. |
+
+> **Note:** All `Defaults` values are just initial defaults. Players can change every setting through the in-game GUI.
+
+## Entry Types
+
+### Standalone Entries
+
+A standalone entry is the simplest type — it matches one or more block/entity patterns and creates a marker:
+
+```json
+{
+  "Label": "mymod:magic-ore",
+  "AssetPaths": ["magicore-*"],
+  "Defaults": {
+    "Enabled": true,
+    "Title": "mymod:magic-ore",
+    "Icon": "pick",
+    "Color": "purple",
+    "Pinned": false,
+    "CoverageRadius": 9
+  }
+}
+```
+
+### Expandable Entries
+
+An expandable entry has sub-entries that players can individually toggle. The parent entry's `AssetPaths` are matched when the parent is enabled. Each sub-entry has its own `AssetPaths` and settings.
+
+This is useful when you have a family of related blocks (like different types of fruit trees) and want players to control them individually:
+
+```json
+{
+  "Label": "mymod:enchanted-trees",
+  "AssetPaths": ["enchantedtree-*"],
+  "DynamicTitle": true,
+  "Defaults": {
+    "Enabled": true,
+    "Title": "mymod:enchanted-trees",
+    "Icon": "tree",
+    "Color": "mediumpurple",
+    "Pinned": false,
+    "CoverageRadius": 6
+  },
+  "ExpandableEntries": [
+    {
+      "Label": "mymod:enchanted-tree-oak",
+      "AssetPaths": ["enchantedtree-oak-*"],
+      "Defaults": {
+        "Enabled": true,
+        "Title": "mymod:enchanted-tree-oak",
+        "Icon": "tree",
+        "Color": "mediumpurple",
+        "Pinned": false,
+        "CoverageRadius": 6
+      }
+    },
+    {
+      "Label": "mymod:enchanted-tree-willow",
+      "AssetPaths": ["enchantedtree-willow-*"],
+      "Defaults": {
+        "Enabled": true,
+        "Title": "mymod:enchanted-tree-willow",
+        "Icon": "tree",
+        "Color": "darkgreen",
+        "Pinned": false,
+        "CoverageRadius": 6
+      }
+    }
+  ]
+}
+```
+
+When a player enables the parent, all blocks matching `enchantedtree-*` get markers. When they enable a specific sub-entry instead, only that subset is matched.
+
+**Nesting is one level deep.** Sub-entries cannot have their own `ExpandableEntries` — any nested entries will be stripped.
+
+## Categories
+
+There are four categories, each mapping to a GUI tab:
+
+| Category | GUI Tab | Description |
+|----------|---------|-------------|
+| `Flora` | Flora | Plants, crops, mushrooms, trees |
+| `Surface Ore` | Ore | Loose ore on the surface |
+| `Deep Ore` | Ore | Ore found underground |
+| `Misc` | Misc | Everything else (traders, clay, translocators) |
+
+Surface Ore and Deep Ore appear as subgroups with headings within the Ore tab.
+
+Category values are case-insensitive, so `"flora"`, `"Flora"`, and `"FLORA"` all work. Only these four values are accepted.
+
+## Asset Path Patterns
+
+### How Matching Works
+
+`AssetPaths` patterns are matched against a block or entity's `Code.Path` property. This is the block code without the domain prefix. For example, the full block code `game:fruittree-branch-cherry-plain-fruit-ripe` has a `Code.Path` of `fruittree-branch-cherry-plain-fruit-ripe`.
+
+The `*` wildcard matches zero or more characters:
+
+| Pattern | Matches | Does Not Match |
+|---------|---------|----------------|
+| `fruittree-*` | `fruittree-branch-cherry-plain-fruit-ripe` | `fruit-blueberry` |
+| `ore-*-malachite-*` | `ore-chalk-malachite-poor` | `looseores-malachite-chalk` |
+| `trader-*-artisan-*` | `trader-north-artisan-1` | `artisan-trader` |
+| `mushroom-*` | `mushroom-bolete-normal-1` | `mushrooms-recipe` |
+
+### ExcludePaths
+
+Use `ExcludePaths` to filter out blocks that match `AssetPaths` but shouldn't get markers:
+
+```json
+{
+  "Label": "mymod:wild-plants",
+  "AssetPaths": ["wildplant-*"],
+  "ExcludePaths": ["wildplant-dead-*", "wildplant-dry-*"],
+  "Defaults": {
+    "Enabled": false,
+    "Title": "mymod:wild-plants",
+    "Icon": "grain",
+    "Color": "green",
+    "Pinned": false,
+    "CoverageRadius": 9
+  }
+}
+```
+
+A block is excluded if it matches any pattern in `ExcludePaths`, even if it also matches `AssetPaths`.
+
+### Finding Block Codes
+
+To find block codes for the blocks you want to match:
+
+1. In-game, enable the debug overlay (`.edi`) to see extended block information
+2. Browse the game's block JSON files in `assets/game/blocktypes/`
+3. Check entity codes in `assets/game/entities/`
+
+## Labels and Localization
+
+The `Label` field serves two purposes: it uniquely identifies the entry (no two entries should share a label), and it's used to resolve the entry's display name in the GUI.
+
+### Lang Key Resolution
+
+Labels are resolved as language keys using the Vintage Story localization system:
+
+- **`game:some-key`** — resolves against the base game's lang files. The `game:` prefix is stripped and `some-key` is looked up. If the key contains `*`, `Lang.GetMatching` is used to find a match.
+- **`mymod:some-key`** — resolves against your mod's lang files. Provide translations in `assets/mymod/lang/en.json` (and other languages).
+- **`egocarib-mapmarkers:some-key`** — resolves against Auto Map Markers' lang files.
+- **Plain text** (no `:` separator) — used as-is with no localization. For example, `"Label": "My Custom Marker"` displays literally as "My Custom Marker".
+
+### Lang File Example
+
+In your mod's `assets/mymod/lang/en.json`:
+
+```json
+{
+  "mymod:crystal-lamp": "Crystal Lamp",
+  "mymod:enchanted-trees": "Enchanted Trees",
+  "mymod:enchanted-tree-oak": "Enchanted Oak",
+  "mymod:enchanted-tree-willow": "Enchanted Willow"
+}
+```
+
+### DynamicTitle
+
+When `DynamicTitle` is `true`, map markers will include the matched block/entity's localized name in parentheses after the defined marker Title. This is useful for entries that match many different blocks — for example, a "Berries" entry with `DynamicTitle` will create waypoints titled "Berries (Blueberry)", "Berries (Cranberry)", etc. based on what was actually found.
+
+## Icons and Colors
+
+### Icons
+
+The `Icon` field accepts any icon name from the game's `textures/icons/worldmap/` assets. These are the same icons available in the vanilla waypoint dialog. Some commonly used icons include:
+
+`circle`, `star1`, `star2`, `pick`, `ladder`, `tree`, `mushroom`, `grain`, `bee`, `trader`, `vessel`, `rocks`, `spiral`, `home`
+
+### Colors
+
+The `Color` field accepts:
+
+- **CSS/X11 named colors** — `red`, `darkorange`, `mediumpurple`, `forestgreen`, `gold`, `cyan`, etc.
+- **Hex codes** — `#FF5500`, `#3C1E05`, etc. (use the `#RRGGBB` format)
+
+> **Note:** Players can change icons and colors in the GUI regardless of what you set as defaults.
+
+## Complete Example
+
+Here is a complete addon definition file for a hypothetical "Magic Mod":
+
+```json
+[
+  {
+    "Category": "Misc",
+    "Entries": [
+      {
+        "Label": "mymod:mana-crystal",
+        "AssetPaths": ["manacrystal-*"],
+        "ExcludePaths": ["manacrystal-depleted-*"],
+        "Defaults": {
+          "Enabled": true,
+          "Title": "mymod:mana-crystal",
+          "Icon": "star2",
+          "Color": "cyan",
+          "Pinned": false,
+          "CoverageRadius": 5
+        }
+      }
+    ]
+  },
+  {
+    "Category": "Flora",
+    "Entries": [
+      {
+        "Label": "mymod:magical-herbs",
+        "AssetPaths": ["magicherb-*"],
+        "DynamicTitle": true,
+        "Defaults": {
+          "Enabled": false,
+          "Title": "mymod:magical-herbs",
+          "Icon": "grain",
+          "Color": "mediumpurple",
+          "Pinned": false,
+          "CoverageRadius": 9
+        },
+        "ExpandableEntries": [
+          {
+            "Label": "mymod:herb-moonpetal",
+            "AssetPaths": ["magicherb-moonpetal-*"],
+            "Defaults": {
+              "Enabled": false,
+              "Title": "mymod:herb-moonpetal",
+              "Icon": "grain",
+              "Color": "silver",
+              "Pinned": false,
+              "CoverageRadius": 9
+            }
+          },
+          {
+            "Label": "mymod:herb-sunbloom",
+            "AssetPaths": ["magicherb-sunbloom-*"],
+            "Defaults": {
+              "Enabled": false,
+              "Title": "mymod:herb-sunbloom",
+              "Icon": "grain",
+              "Color": "gold",
+              "Pinned": false,
+              "CoverageRadius": 9
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
+```
+
+## See Also
+
+- [Patching Definitions](Auto-Map-Markers-‐-Patching-Definitions) — modify existing entries instead of creating new ones
+- [Core Protection](Auto-Map-Markers-‐-Core-Protection) — rules that prevent conflicts with built-in markers

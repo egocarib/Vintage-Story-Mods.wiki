@@ -1,1 +1,3 @@
-Welcome to the Vintage-Story-Mods wiki!
+# Vintage Story Mods Wiki
+
+- **[Auto Map Markers](Auto-Map-Markers)**
