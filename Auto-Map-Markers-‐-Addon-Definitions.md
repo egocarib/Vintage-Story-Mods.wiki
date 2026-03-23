@@ -50,7 +50,7 @@ Here is a minimal definition file that adds a single marker:
 ```json
 [
   {
-    "Category": "Misc",
+    "Category": "Other",
     "Entries": [
       {
         "Label": "mymod:crystal-lamp",
@@ -69,7 +69,7 @@ Here is a minimal definition file that adds a single marker:
 ]
 ```
 
-This adds a marker for any block whose code starts with `crystallamp-`. It appears under the Misc tab in the GUI. The label `mymod:crystal-lamp` doubles as a lang key, so you can provide a localized name in your mod's lang file. While you can also use plain language strings for Label, if you're distibuting your settings as a mod, you should prefer using lang keys with your mod domain prefix to avoid conflicts with other mods.
+This adds a marker for any block whose code starts with `crystallamp-`. It appears under the Other tab in the GUI. The label `mymod:crystal-lamp` doubles as a lang key, so you can provide a localized name in your mod's lang file. While you can also use plain language strings for Label, if you're distibuting your settings as a mod, you should prefer using lang keys with your mod domain prefix to avoid conflicts with other mods.
 
 ## JSON Format Reference
 
@@ -93,7 +93,7 @@ A single file can contain multiple categories.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `Category` | string | yes | One of: `"Flora"`, `"Surface Ore"`, `"Deep Ore"`, `"Misc"` (case-insensitive). Determines which GUI tab entries appear under. |
+| `Category` | string | yes | One of: `"Flora"`, `"Surface Ore"`, `"Deep Ore"`, `"Other"` (case-insensitive). Determines which GUI tab entries appear under. |
 | `Entries` | array of [MarkerEntryDef](#markerentrydef) | no | New marker entries to add to this category. |
 | `Patches` | array of [MarkerPatchDef](Auto-Map-Markers-‐-Patching-Definitions) | no | Patches to apply to existing entries in this category. |
 
@@ -204,7 +204,7 @@ There are four categories, each mapping to a GUI tab:
 | `Flora` | Flora | Plants, crops, mushrooms, trees |
 | `Surface Ore` | Ore | Loose ore on the surface |
 | `Deep Ore` | Ore | Ore found underground |
-| `Misc` | Misc | Everything else (traders, clay, translocators) |
+| `Other` | Other | Everything else (traders, clay, translocators) |
 
 Surface Ore and Deep Ore appear as subgroups with headings within the Ore tab.
 
@@ -309,7 +309,7 @@ Here is a complete addon definition file for a hypothetical "Magic Mod":
 ```json
 [
   {
-    "Category": "Misc",
+    "Category": "Other",
     "Entries": [
       {
         "Label": "mymod:mana-crystal",

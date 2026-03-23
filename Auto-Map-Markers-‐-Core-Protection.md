@@ -55,7 +55,7 @@ Core protection only applies to `_core.json` entries. Between addon files, there
 Addon definition files from the asset system are loaded in alphabetical order by their full asset path (e.g. `mod1:config/automapmarkers/a.json` loads before `mod2:config/automapmarkers/b.json`). When an entry is overridden, a log message is emitted:
 
 ```
-Entry 'mymod:crystal-lamp' from 'othermod:config/automapmarkers/markers.json' overrides entry from 'mymod:config/automapmarkers/markers.json' in category 'Miscellaneous'.
+Entry 'mymod:crystal-lamp' from 'othermod:config/automapmarkers/markers.json' overrides entry from 'mymod:config/automapmarkers/markers.json' in category 'Other'.
 ```
 
 To avoid conflicts with other addons, use your mod's domain prefix in labels (e.g. `mymod:crystal-lamp` rather than just `crystal-lamp`).

@@ -96,7 +96,7 @@ Add a new trader type to the built-in Traders expandable entry:
 ```json
 [
   {
-    "Category": "Misc",
+    "Category": "Other",
     "Patches": [
       {
         "TargetLabel": "egocarib-mapmarkers:traders",
