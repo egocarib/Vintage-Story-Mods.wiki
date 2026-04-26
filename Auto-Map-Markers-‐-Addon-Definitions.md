@@ -302,6 +302,10 @@ The `Color` field accepts:
 
 > **Note:** Players can change icons and colors in the GUI regardless of what you set as defaults.
 
+## Special Cases
+
+Boats are a special case - dismounting a boat will create a boat marker. Mounting the boat will delete any existing matching markers nearby, within the coverage radius. Boats do not use the typical triggers that create other markers.
+
 ## Complete Example
 
 Here is a complete addon definition file for a hypothetical "Magic Mod":
