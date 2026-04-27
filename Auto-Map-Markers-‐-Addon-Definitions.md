@@ -104,6 +104,7 @@ A single file can contain multiple categories.
 | `Label` | string | *(required)* | Unique identifier for this entry. Also used as a lang key for display name resolution. |
 | `AssetPaths` | array of string | `[]` | Block/entity code patterns to match. Supports `*` as a wildcard. |
 | `ExcludePaths` | array of string | `[]` | Patterns to exclude from matching. Any block matching both `AssetPaths` and `ExcludePaths` is excluded. |
+| `TriggerType` | string | `"Default"` | When/how the marker fires. `"Default"` is the typical behavior for marking blocks, traders, and most objects; the specific marking mechanism is defined by mod settings. `"Mount"` causes the marker to be controlled by when the player mounts or dismounts a matching entity, such as a boat. Sub-entries inherit the parent's `TriggerType` if not set. See [Mount-Triggered Markers](#mount-triggered-markers). |
 | `DynamicTitle` | bool | `false` | When `true`, created map markers will also include the matched block/entity's localized name in parentheses after the marker Title. Useful when a marker can match a variety of objects with different names. |
 | `Defaults` | [MarkerDefaultsDef](#markerdefaultsdef) | *(see below)* | Default settings for this marker. |
 | `ExpandableEntries` | array of MarkerEntryDef | `null` | Sub-entries that appear when the parent is expanded in the GUI. |
@@ -255,6 +256,45 @@ To find block codes for the blocks you want to match:
 2. Browse the game's block JSON files in `assets/game/blocktypes/`
 3. Check entity codes in `assets/game/entities/`
 
+## Mount-Triggered Markers
+
+By default, marker entries are evaluated when a player interacts with a block or a trader. A second trigger mechanism exists for mountable entities: setting `"TriggerType": "Mount"` on an entry routes it to the mount/dismount detection registry instead. With this setting, a marker is created on dismounting the entity, and deleted upon mounting it. Note that the deletion logic requires the mount to still be within the coverage radius defined in the marker definition. If the mount moves far away from the marker, it won't be deleted when the player re-mounts the entity. Keep this limitation in mind when deciding if a marker makes sense.
+
+The pattern syntax (`AssetPaths`, `*` wildcards, exact matches) is identical between trigger modes — only *when* the match is evaluated changes. The built-in Raft and Sailboat entries in `_core.json` are ordinary entries with `"TriggerType": "Mount"` and `AssetPaths` like `boat-raft-*` / `boat-sailed-*`.
+
+### Adding a new mount entry
+
+If your mod adds a boat-like entity that should have its own entry in the Other tab and its own marker settings, add a standalone entry with `"TriggerType": "Mount"`:
+
+```json
+[
+  {
+    "Category": "Other",
+    "Entries": [
+      {
+        "Label": "mymod:canoe-marker",
+        "AssetPaths": ["mycanoe-*"],
+        "TriggerType": "Mount",
+        "Defaults": {
+          "Enabled": true,
+          "Title": "mymod:canoe-marker",
+          "Icon": "star1",
+          "Color": "saddlebrown",
+          "Pinned": true,
+          "CoverageRadius": 24
+        }
+      }
+    ]
+  }
+]
+```
+
+`AssetPaths` is matched against the entity's `Code.Path` on mount/dismount — the pattern `mycanoe-*` covers `mycanoe-aged`, `mycanoe-oak`, `mycanoe-birch`, etc.
+
+### Non-boat mountables
+
+The mount-trigger code is patched into `EntityAgent.TryMount` / `TryUnmount`, which in theory should fire for any mountable entity — not only boats. Non-boat mountables such as pack animals or mountable creatures from other mods *should* work with `TriggerType: "Mount"`, but only boats have been tested. Mod authors using this on non-boat entities are encouraged to verify behavior and report any issues.
+
 ## Labels and Localization
 
 The `Label` field serves two purposes: it uniquely identifies the entry (no two entries should share a label), and it's used to resolve the entry's display name in the GUI.
@@ -301,10 +341,6 @@ The `Color` field accepts:
 - **Hex codes** — `#FF5500`, `#3C1E05`, etc. (use the `#RRGGBB` format)
 
 > **Note:** Players can change icons and colors in the GUI regardless of what you set as defaults.
-
-## Special Cases
-
-Boats are a special case - dismounting a boat will create a boat marker. Mounting the boat will delete any existing matching markers nearby, within the coverage radius. Boats do not use the typical triggers that create other markers.
 
 ## Complete Example
 
