@@ -12,17 +12,17 @@ Every entry in `_core.json` and all of its asset paths are protected. This inclu
 
 ## Conflict Detection
 
-When an addon definition file is loaded, each entry's `AssetPaths` are checked against the set of core asset paths. The check uses **wildcard-aware overlap detection** — not just exact string matching.
+After the world finishes loading, each addon entry's `AssetPaths` are checked against the actual loaded block and entity codes. An addon entry is flagged as conflicting only if at least one **real loaded block or entity** is matched by both an addon pattern and a core pattern.
 
-Two patterns conflict if there is any possible string that both patterns could match. For example:
+This means patterns aren't compared in the abstract — they're compared against what's actually in the world. For example:
 
 | Addon Pattern | Core Pattern | Conflict? | Why |
 |---------------|--------------|-----------|-----|
-| `fruittree-oak-*` | `fruittree-*` | Yes | `fruittree-oak-harvest` matches both |
-| `log-resin-oak` | `log-resin-*` | Yes | The literal string matches the wildcard pattern |
-| `ore-chalk-malachite-rich` | `ore-*-malachite-*` | Yes | The literal matches the wildcards |
-| `mymod-crystal-*` | `log-resin-*` | No | No string can match both |
-| `looseores-mythril-*` | `looseores-malachite-*` | No | The fixed portions differ |
+| `looseores-malachite-*` | `looseores-malachite-*` | Yes | Real malachite blocks match both. |
+| `fruittree-oak-*` | `fruittree-*` | Yes | Real oak fruit tree blocks match both. |
+| `ore-chalk-malachite-rich` | `ore-*-malachite-*` | Yes | The literal addon path is a real malachite ore block. |
+| `ore-*-mythril-*` | `ore-*-malachite-*` | No | No real block code contains both `mythril` and `malachite`. |
+| `mymod-crystal-*` | `log-resin-*` | No | No real block matches both. |
 
 ## What Addons Cannot Do
 
@@ -36,7 +36,7 @@ If any asset path in an addon entry overlaps with any core asset path, the **ent
 
 ```
 Addon 'mymod:markers.json' entry 'mymod:oak-trees' conflicts with core asset paths - skipped.
-Conflicts: 'fruittree-oak-*' overlaps core 'fruittree-*'
+Conflicts: 'fruittree-oak-*' overlaps core 'fruittree-*' (e.g. 'fruittree-oak-harvest')
 ```
 
 This prevents two entries from fighting over the same blocks. If you need to add detection for blocks that core already covers, use [patches](Auto-Map-Markers-‐-Patching-Definitions) instead.
