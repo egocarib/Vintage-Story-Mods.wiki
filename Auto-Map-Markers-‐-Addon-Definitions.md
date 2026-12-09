@@ -96,6 +96,8 @@ A single file can contain multiple categories.
 | `Category` | string | yes | One of: `"Flora"`, `"Surface Ore"`, `"Deep Ore"`, `"Other"` (case-insensitive). Determines which GUI tab entries appear under. |
 | `Entries` | array of [MarkerEntryDef](#markerentrydef) | no | New marker entries to add to this category. |
 | `Patches` | array of [MarkerPatchDef](Auto-Map-Markers-‐-Patching-Definitions) | no | Patches to apply to existing entries in this category. |
+| `RequiresAllMods` | array of string | no | Mod IDs that must **all** be loaded, or this whole category object (its entries and patches) is skipped. See [Requiring Other Mods](#requiring-other-mods). |
+| `RequiresAnyMod` | array of string | no | Mod IDs of which **at least one** must be loaded, or this whole category object is skipped. See [Requiring Other Mods](#requiring-other-mods). |
 
 ### MarkerEntryDef
 
@@ -109,6 +111,8 @@ A single file can contain multiple categories.
 | `Defaults` | [MarkerDefaultsDef](#markerdefaultsdef) | *(see below)* | Default settings for this marker. |
 | `ExpandableEntries` | array of MarkerEntryDef | `null` | Sub-entries that appear when the parent is expanded in the GUI. |
 | `DefaultExpanded` | bool | `false` | Whether expandable entries are shown expanded by default (before the user changes it). |
+| `RequiresAllMods` | array of string | `null` | Mod IDs that must **all** be loaded for this entry to exist. See [Requiring Other Mods](#requiring-other-mods). |
+| `RequiresAnyMod` | array of string | `null` | Mod IDs of which **at least one** must be loaded for this entry to exist. See [Requiring Other Mods](#requiring-other-mods). |
 
 ### MarkerDefaultsDef
 
@@ -117,7 +121,7 @@ A single file can contain multiple categories.
 | `Enabled` | bool | `false` | Whether the marker is enabled by default. |
 | `Title` | string | `null` | Default waypoint title. Resolved as a lang key if it contains a `:` prefix. |
 | `Icon` | string | `"circle"` | Waypoint icon name. Uses icons from `textures/icons/worldmap/` in the game assets. |
-| `Color` | string | `"black"` | Waypoint color. Any CSS/X11 named color or `#RRGGBB` hex code. |
+| `Color` | string | `"black"` | Waypoint color. Any CSS/X11 named color or `#RRGGBB` hex code. An unrecognized color is logged as an error and black is used instead. |
 | `Pinned` | bool | `false` | Whether the waypoint is pinned (always visible on map) by default. |
 | `CoverageRadius` | int | `1` | Radius in blocks. A new marker won't be created if an existing one with the same title is within this radius. Prevents duplicate markers for clusters of the same block. |
 
@@ -256,6 +260,73 @@ To find block codes for the blocks you want to match:
 2. Browse the game's block JSON files in `assets/game/blocktypes/`
 3. Check entity codes in `assets/game/entities/`
 
+## Requiring Other Mods
+
+A definition file can describe markers for blocks or entities that only exist when some other mod is installed. Use `RequiresAllMods` and/or `RequiresAnyMod` so those markers only appear when that mod is actually loaded. When the requirement isn't met, the affected definitions are skipped as if they weren't in the file, and a line is written to the log.
+
+| Field | Meaning |
+|-------|---------|
+| `RequiresAllMods` | Every listed mod ID must be loaded. |
+| `RequiresAnyMod` | At least one listed mod ID must be loaded. Useful when the same content is available from alternative mods (for example, an original mod and a continued/forked version with a different mod ID). |
+
+Both fields can be used together: then every mod in `RequiresAllMods` must be loaded **and** at least one mod in `RequiresAnyMod`. Leaving a field out (or giving an empty list) means no requirement.
+
+The fields can be set at three levels, and every level that sets them must be satisfied:
+
+- **Category object** — applies to everything in it (`Entries` and `Patches`). Since a compatibility file is usually written for one specific mod, this is the easiest way to make a whole file depend on that mod: set it once on each category object in the file.
+- **Entry** — a top-level entry or a sub-entry in `ExpandableEntries`.
+- **Patch** — the whole patch, or a single sub-entry added by `AddExpandableEntries`. See [Patching Definitions](Auto-Map-Markers-‐-Patching-Definitions).
+
+Example compatibility file for a hypothetical mod with the ID `rockspack`:
+
+```json
+[
+  {
+    "Category": "Surface Ore",
+    "RequiresAllMods": ["rockspack"],
+    "Entries": [
+      {
+        "Label": "rockspack:loose-bauxite",
+        "AssetPaths": ["looseores-bauxite-*"],
+        "Defaults": {
+          "Enabled": true,
+          "Title": "rockspack:loose-bauxite",
+          "Icon": "pick",
+          "Color": "indianred",
+          "Pinned": false,
+          "CoverageRadius": 9
+        }
+      }
+    ]
+  },
+  {
+    "Category": "Flora",
+    "RequiresAnyMod": ["rockspack", "rockspackcontinued"],
+    "Patches": [
+      {
+        "TargetLabel": "egocarib-mapmarkers:flowers",
+        "AddAssetPaths": ["rockspack-cliffflower-*"]
+      }
+    ]
+  }
+]
+```
+
+### Finding a Mod ID
+
+A mod ID is not always the same as the mod's display name. To find it:
+
+1. **From the game log (easiest).** Start the game (or join a world) with the mod installed, then open `client-main.log` in the [Logs folder](https://wiki.vintagestory.at/VintagestoryData_folder). Near the top is a line listing every loaded mod by ID:
+   ```
+   [Notification] Mods, sorted by dependency: game, egocaribautomapmarkers, creative, survival
+   ```
+2. **From the mod's files.** Open the mod's `.zip` (or folder) in your `Mods` folder and look at `modinfo.json`. The ID is the `modid` value:
+   ```json
+   "modid": "egocaribautomapmarkers",
+   ```
+
+Write the ID exactly as it appears there (mod IDs are lowercase). The base game's content counts as mods too: `game`, `survival` and `creative`.
+
 ## Mount-Triggered Markers
 
 By default, marker entries are evaluated when a player interacts with a block or a trader. A second trigger mechanism exists for mountable entities: setting `"TriggerType": "Mount"` on an entry routes it to the mount/dismount detection registry instead. With this setting, a marker is created on dismounting the entity, and deleted upon mounting it. Note that the deletion logic requires the mount to still be within the coverage radius defined in the marker definition. If the mount moves far away from the marker, it won't be deleted when the player re-mounts the entity. Keep this limitation in mind when deciding if a marker makes sense.
@@ -297,7 +368,7 @@ The mount-trigger code is patched into `EntityAgent.TryMount` / `TryUnmount`, wh
 
 ## Labels and Localization
 
-The `Label` field serves two purposes: it uniquely identifies the entry (no two entries should share a label), and it's used to resolve the entry's display name in the GUI.
+The `Label` field serves two purposes: it uniquely identifies the entry (no two entries should share a label), and it's used to resolve the entry's display name in the GUI. If a label is used more than once (in any category, including sub-entries), only the first is kept — built-in labels always win — and each repeat is skipped with a line in the log.
 
 ### Lang Key Resolution
 

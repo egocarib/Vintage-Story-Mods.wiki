@@ -49,7 +49,9 @@ Patches are defined in the `Patches` array within a category object, alongside (
 |-------|------|----------|-------------|
 | `TargetLabel` | string | yes | Label of the entry to patch. Searches both top-level entries and sub-entries within the specified category. |
 | `AddAssetPaths` | array of string | no | Asset path patterns to add to the target's `AssetPaths`. Duplicates are skipped. |
-| `AddExpandableEntries` | array of [MarkerEntryDef](Auto-Map-Markers-‐-Addon-Definitions#markerentrydef) | no | Sub-entries to add to the target. Only works on top-level entries. |
+| `AddExpandableEntries` | array of [MarkerEntryDef](Auto-Map-Markers-‐-Addon-Definitions#markerentrydef) | no | Sub-entries to add to the target. Only works on top-level entries. Each sub-entry can have its own `RequiresAllMods` / `RequiresAnyMod`. |
+| `RequiresAllMods` | array of string | no | Mod IDs that must **all** be loaded, or the whole patch is skipped. See [Requiring Other Mods](Auto-Map-Markers-‐-Addon-Definitions#requiring-other-mods). |
+| `RequiresAnyMod` | array of string | no | Mod IDs of which **at least one** must be loaded, or the whole patch is skipped. See [Requiring Other Mods](Auto-Map-Markers-‐-Addon-Definitions#requiring-other-mods). |
 
 ## How Target Resolution Works
 
@@ -194,6 +196,7 @@ All patch errors and warnings are logged to the Vintage Story client log. To che
 | `targets '...' which was not found` | Target label doesn't exist | Check the label spelling against `_core.json` or the addon that defines it |
 | `cannot add expandable entries to sub-entry` | Trying to nest sub-entries | Only top-level entries can have sub-entries |
 | `sub-entry '...' already exists` | Duplicate sub-entry label | Remove the duplicate or use a different label |
+| `skipped - required mods not loaded` | A `RequiresAllMods` / `RequiresAnyMod` requirement isn't met (informational) | Expected when the other mod isn't installed. If it is installed, check the mod ID — see [Finding a Mod ID](Auto-Map-Markers-‐-Addon-Definitions#finding-a-mod-id) |
 
 ## See Also
 
